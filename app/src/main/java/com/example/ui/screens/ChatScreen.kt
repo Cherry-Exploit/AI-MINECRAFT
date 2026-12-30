@@ -267,7 +267,7 @@ fun ChatScreen(
                     when (val st = streamState) {
                         is StreamUiState.Thinking -> {
                             item(key = "thinking_row") {
-                                StreamingIndicatorCard(routeLabel = "Routing AI Core Engine…", partial = "")
+                                StreamingIndicatorCard(routeLabel = "Menjawab…", partial = "")
                             }
                         }
                         is StreamUiState.Streaming -> {

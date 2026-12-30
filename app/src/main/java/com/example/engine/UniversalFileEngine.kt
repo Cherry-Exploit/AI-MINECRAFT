@@ -511,12 +511,19 @@ object UniversalFileEngine {
     fun jsonArrayToCsv(jsonText: String): String {
         val arr = JSONArray(jsonText.trim())
         if (arr.length() == 0) return ""
-        val first = arr.getJSONObject(0)
+        val first = arr.optJSONObject(0)
+        if (first == null) {
+            val sb = StringBuilder("value\n")
+            for (i in 0 until arr.length()) {
+                sb.append(escapeCsv(arr.opt(i)?.toString().orEmpty())).append('\n')
+            }
+            return sb.toString()
+        }
         val headers = first.keys().asSequence().toList()
         val sb = StringBuilder()
         sb.append(headers.joinToString(",") { escapeCsv(it) }).append('\n')
         for (i in 0 until arr.length()) {
-            val row = arr.getJSONObject(i)
+            val row = arr.optJSONObject(i) ?: continue
             sb.append(headers.joinToString(",") { escapeCsv(row.opt(it)?.toString().orEmpty()) }).append('\n')
         }
         return sb.toString()

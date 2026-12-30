@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.AppConfig
 import com.example.core.ValidationStatus
+import com.example.core.isFirebaseAvailable
 import com.example.data.local.LocalAttachmentEntity
 import com.example.data.local.McAiLocalDatabase
 import com.example.data.local.ValidationRunEntity
@@ -19,6 +20,7 @@ import com.example.data.model.GeneratedFileMeta
 import com.example.data.model.UserPreferences
 import com.example.data.model.WorkspaceProject
 import com.example.data.repository.AiCoreEngine
+import com.example.data.repository.FIREBASE_NOT_INITIALIZED_MESSAGE
 import com.example.data.repository.LocalDataRepository
 import com.example.engine.ArchiveInspectionResult
 import com.example.engine.CreatedFileRecord
@@ -323,21 +325,48 @@ class MainViewModel(
             _activeConversationId.value = convId
 
             val historySnapshot = messages.value
-            localRepo.addMessage(
-                conversationId = convId,
-                role = "user",
-                content = finalPrompt,
-                capabilityUsed = capability?.title.orEmpty(),
-                attachmentNames = attachmentNames,
-            )
-
             val newCount = (historySnapshot.size + 1).toLong()
-            localRepo.updateConversationMeta(
-                conversationId = convId,
-                edition = route.editionHint,
-                messageCount = newCount,
-                lastMessagePreview = finalPrompt.take(180),
-            )
+            if (!isFirebaseAvailable(app)) {
+                localRepo.addMessage(
+                    conversationId = convId,
+                    role = "user",
+                    content = finalPrompt,
+                    capabilityUsed = capability?.title.orEmpty(),
+                    attachmentNames = attachmentNames,
+                )
+                localRepo.addMessage(
+                    conversationId = convId,
+                    role = "model",
+                    content = FIREBASE_NOT_INITIALIZED_MESSAGE,
+                    capabilityUsed = route.detectedIntent,
+                    status = "error",
+                )
+                localRepo.updateConversationMeta(
+                    conversationId = convId,
+                    edition = route.editionHint,
+                    messageCount = newCount + 1L,
+                    lastMessagePreview = finalPrompt.take(180),
+                )
+                _streamState.value = StreamUiState.Error(FIREBASE_NOT_INITIALIZED_MESSAGE)
+                return@launch
+            }
+
+            // Save user message & metadata concurrently so AI streaming starts immediately
+            val userSaveJob = launch {
+                localRepo.addMessage(
+                    conversationId = convId,
+                    role = "user",
+                    content = finalPrompt,
+                    capabilityUsed = capability?.title.orEmpty(),
+                    attachmentNames = attachmentNames,
+                )
+                localRepo.updateConversationMeta(
+                    conversationId = convId,
+                    edition = route.editionHint,
+                    messageCount = newCount,
+                    lastMessagePreview = finalPrompt.take(180),
+                )
+            }
 
             try {
                 val (reply, finalRoute) = aiEngine.streamChatTurn(
@@ -353,6 +382,7 @@ class MainViewModel(
                     },
                 )
 
+                userSaveJob.join()
                 if (reply.isNotBlank()) {
                     localRepo.addMessage(
                         conversationId = convId,
@@ -379,6 +409,7 @@ class MainViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "AI error", e)
                 val msg = e.localizedMessage ?: "Gagal terhubung ke Firebase AI Logic."
+                userSaveJob.join()
                 localRepo.addMessage(
                     conversationId = convId,
                     role = "model",
@@ -659,6 +690,12 @@ class MainViewModel(
         viewModelScope.launch {
             _studioBusy.value = true
             _lastStudioAiOutput.value = null
+            if (!isFirebaseAvailable(app)) {
+                _lastStudioAiOutput.value = FIREBASE_NOT_INITIALIZED_MESSAGE
+                _snackbarMessage.value = "Firebase belum aktif (butuh google-services.json)."
+                _studioBusy.value = false
+                return@launch
+            }
             try {
                 val out = aiEngine.generateQuickAnalysis(prompt, preferences.value, systemRole)
                 _lastStudioAiOutput.value = out
@@ -686,6 +723,11 @@ class MainViewModel(
     fun testAiConnection() {
         viewModelScope.launch {
             _aiConnectionStatus.value = "CHECKING"
+            if (!isFirebaseAvailable(app)) {
+                _aiConnectionStatus.value = "FAILED: google-services.json tidak ditemukan di APK."
+                _snackbarMessage.value = "Tambahkan GOOGLE_SERVICES_JSON di GitHub Secrets lalu build ulang."
+                return@launch
+            }
             try {
                 val ok = aiEngine.checkConnection()
                 _aiConnectionStatus.value = if (ok) "PASSED" else "WARNING"

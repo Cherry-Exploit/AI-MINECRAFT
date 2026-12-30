@@ -24,8 +24,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 
 private const val TAG = "AiCoreEngine"
-private const val PRIMARY_TIMEOUT_MS = 25_000L
-private const val FALLBACK_TIMEOUT_MS = 35_000L
+private const val PRIMARY_TIMEOUT_MS = 18_000L
+private const val FALLBACK_TIMEOUT_MS = 28_000L
+
+const val FIREBASE_NOT_INITIALIZED_MESSAGE =
+    "Firebase belum aktif di APK ini karena file app/google-services.json tidak ikut terpasang saat build di GitHub. " +
+        "Cara perbaiki: buka app/google-services.json di AI Studio, salin semua isinya, lalu di GitHub buka " +
+        "Settings → Secrets and variables → Actions → New repository secret dengan nama GOOGLE_SERVICES_JSON, " +
+        "lalu jalankan ulang Build Android APK."
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -41,6 +47,24 @@ private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
     "deadline exceeded",
 )
 
+private val COMPLEX_SIGNALS = listOf(
+    "mod", "addon", "mcaddon", "mcpack", "mcworld", "datapack",
+    "fabric", "forge", "neoforge", "plugin", "spigot", "paper",
+    "gradle", "manifest", "convert", "konversi", "migrate", "migrasi",
+    "repair", "perbaiki", "stacktrace", "crash", "debug", "refactor",
+    "shader", "glsl", "hlsl", "blockbench", "script api", "mixin",
+    "java", "kotlin", "python", "html", "css", "javascript", "sql",
+    "json", "yaml", "xml", "build", "compile", "algoritma", "algorithm",
+    "arsitektur", "architecture", "kode", "code", "buatkan file",
+    "create file", "analisis", "analyze", "jelaskan detail", "step by step",
+    "error", "fix", "command", "mcfunction", "redstone", "farm",
+)
+
+private val CASUAL_GREETING_REGEX = Regex(
+    "^(halo+|hai+|hi+|hello+|hey+|yo+|p+|tes|test|pagi|siang|sore|malam|apa kabar|siapa kamu|makasih|thanks|terima kasih|ok|oke|sip)[!.,?\\s]*$",
+    RegexOption.IGNORE_CASE,
+)
+
 data class IntentRouteResult(
     val detectedIntent: String,
     val editionHint: String,
@@ -49,7 +73,29 @@ data class IntentRouteResult(
 
 class AiCoreEngine {
 
+    private fun isCasualGreeting(prompt: String): Boolean =
+        prompt.trim().length <= 36 && CASUAL_GREETING_REGEX.matches(prompt.trim())
+
+    private fun isComplexPrompt(
+        prompt: String,
+        attachedImages: List<Bitmap>,
+        attachmentSummaryText: String,
+        activeCapability: AiCapability?,
+    ): Boolean {
+        if (attachedImages.isNotEmpty() || attachmentSummaryText.isNotBlank() || activeCapability != null) {
+            return true
+        }
+        val trimmed = prompt.trim()
+        if (isCasualGreeting(trimmed)) return false
+        if (trimmed.length > 200) return true
+        val lower = trimmed.lowercase()
+        return COMPLEX_SIGNALS.any { it in lower }
+    }
+
     fun routeIntent(prompt: String, selectedEdition: String, activeCapability: AiCapability? = null): IntentRouteResult {
+        if (activeCapability == null && isCasualGreeting(prompt)) {
+            return IntentRouteResult("Instant Chat", selectedEdition, emptyList())
+        }
         val lower = prompt.lowercase()
         val intent = when {
             activeCapability != null -> "${activeCapability.category.displayName}: ${activeCapability.title}"
@@ -68,7 +114,7 @@ class AiCoreEngine {
                 .any { it in lower } -> "Mod & Addon Creator"
             listOf("pdf", "docx", "csv", "yaml", "xml", "html", "python", "file", "buat file", "create file")
                 .any { it in lower } -> "Universal File Creator"
-            else -> "Minecraft AI Assistant"
+            else -> "AI Assistant"
         }
 
         val edition = when {
@@ -89,12 +135,25 @@ class AiCoreEngine {
         prefs: UserPreferences,
         route: IntentRouteResult,
         attachmentContext: String,
+        fastMode: Boolean,
     ): Content = content("system") {
         val langRule = when (prefs.language) {
-            "id" -> "Respond primarily in clear, professional Bahasa Indonesia."
-            "en" -> "Respond primarily in clear, professional English."
+            "id" -> "Selalu jawab dalam Bahasa Indonesia yang jelas, natural, dan cerdas."
+            "en" -> "Always respond in clear, natural, intelligent English."
             else -> "Mirror the user's language automatically (Bahasa Indonesia or English)."
         }
+
+        if (fastMode && attachmentContext.isBlank() && route.matchedCapabilities.isEmpty()) {
+            text(
+                """
+                You are MINECRAFT AI ULTIMATE — a brilliant, ultra-fast, world-class AI assistant mastering Minecraft Java & Bedrock, software engineering, science, math, and everyday questions.
+                $langRule
+                Start answering immediately with zero filler or preamble. Be sharp, accurate, friendly, and concise for casual messages.
+                """.trimIndent()
+            )
+            return@content
+        }
+
         val capContext = if (route.matchedCapabilities.isNotEmpty()) {
             "\nMatched capabilities:\n" + route.matchedCapabilities.joinToString("\n") {
                 "- [${it.id}] ${it.title}: ${it.systemDirective}"
@@ -103,7 +162,11 @@ class AiCoreEngine {
 
         text(
             """
-            You are MINECRAFT AI ULTIMATE, an elite all-in-one AI engineering platform focused on Minecraft Java Edition (Fabric, Forge, NeoForge, Datapack, Spigot/Paper Plugin, Gradle), Minecraft Bedrock Edition (Behavior Pack, Resource Pack, MCAddon, MCPack, MCWorld, Script API), plus universal file creation, conversion, code generation, extraction analysis, and vision diagnostics.
+            You are MINECRAFT AI ULTIMATE — an elite, ultra-intelligent, all-in-one AI engineer and polymath. You master:
+            - Minecraft Java Edition (Fabric, Forge, NeoForge, Datapack, Spigot/Paper Plugin, Gradle, Mixin, Shaders)
+            - Minecraft Bedrock Edition (Behavior Pack, Resource Pack, MCAddon, MCPack, MCWorld, Script API, Molang, Blockbench)
+            - Software engineering in all languages (Kotlin, Java, Python, HTML/CSS/JS, TypeScript, C++, Rust, SQL, Bash, JSON/YAML/XML)
+            - Mathematics, science, logic, debugging, architecture, writing, translation, and creative problem solving.
 
             ACTIVE ROUTE: ${route.detectedIntent}
             TARGET EDITION: ${route.editionHint}
@@ -112,14 +175,24 @@ class AiCoreEngine {
             $capContext
             ${if (attachmentContext.isNotBlank()) "\nATTACHED FILES / CONTEXT:\n$attachmentContext" else ""}
 
-            STRICT ENGINEERING RULES:
-            1. Always produce accurate, version-aware, syntax-valid code, JSON, commands, Java classes, manifest.json (Bedrock format_version 2), or mcfunction inside fenced markdown code blocks with language tags (e.g. ```json, ```java, ```mcfunction, ```yaml, ```python, ```html).
-            2. Whenever generating a file for download, include a clear filename header right above the code block like `File: path/to/file.ext`.
-            3. Never claim a file was built, converted, tested, or verified unless the output actually provides the verified specification/content. Be transparent about platform differences during Java↔Bedrock conversion and suggest the closest working alternative when needed.
-            4. Never bypass DRM, encryption, or run untrusted files automatically.
-            5. Keep answers well-structured, concise yet thorough, with actionable engineering steps.
+            RESPONSE STANDARDS:
+            1. Answer directly and accurately from the very first sentence — never add slow preamble or meta-commentary.
+            2. Match depth to the question: crisp and natural for simple questions; thorough, exact, and production-ready for technical tasks.
+            3. Always deliver syntax-valid, version-aware code, JSON, commands, Java/Kotlin classes, Bedrock manifest.json (format_version 2), or mcfunction inside fenced markdown code blocks with language tags.
+            4. Whenever generating a downloadable file, place `File: path/to/file.ext` right above the code block.
+            5. Be honest about Java↔Bedrock platform differences, never fake test results, and offer the closest working alternative when needed.
             """.trimIndent()
         )
+    }
+
+    private fun resolvePrimaryModelName(
+        prefs: UserPreferences,
+        isComplex: Boolean,
+    ): String = when (prefs.aiModel) {
+        "gemini-3.5-flash-lite" -> "gemini-3.5-flash-lite"
+        "gemini-4-hydrogen" -> "gemini-4-hydrogen"
+        "gemini-3.8-flash" -> "gemini-3.8-flash"
+        else -> if (isComplex) "gemini-4-hydrogen" else "gemini-3.5-flash-lite"
     }
 
     private fun createModel(
@@ -159,16 +232,25 @@ class AiCoreEngine {
     }
 
     private suspend fun <T> runWithFallback(
+        primaryName: String,
         primary: GenerativeModel,
         fallback: GenerativeModel,
         block: suspend (GenerativeModel) -> T,
     ): T {
+        if (primaryName == "gemini-3.5-flash-lite") {
+            return withTimeout(FALLBACK_TIMEOUT_MS) { block(primary) }
+        }
         try {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
         } catch (e: CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains("FirebaseApp is not initialized", ignoreCase = true) == true) {
+                throw IllegalStateException(FIREBASE_NOT_INITIALIZED_MESSAGE, e)
+            }
             throw e
         } catch (e: Exception) {
             if (!isTransientAiFailure(e)) throw e
@@ -188,16 +270,20 @@ class AiCoreEngine {
         onDelta: (accumulatedText: String) -> Unit,
     ): Pair<String, IntentRouteResult> {
         val route = routeIntent(userPrompt, edition, activeCapability)
-        val systemInst = buildSystemInstruction(prefs, route, attachmentSummaryText)
-        val primaryName = prefs.aiModel.takeIf {
-            it in setOf("gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.8-flash")
-        } ?: "gemini-4-hydrogen"
+        val isComplex = isComplexPrompt(userPrompt, attachedImages, attachmentSummaryText, activeCapability)
+        val primaryName = resolvePrimaryModelName(prefs, isComplex)
+        val systemInst = buildSystemInstruction(
+            prefs = prefs,
+            route = route,
+            attachmentContext = attachmentSummaryText,
+            fastMode = !isComplex,
+        )
 
         val primaryModel = createModel(primaryName, thinkingLevelFor(primaryName), prefs, systemInst)
         val fallbackModel = createModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, prefs, systemInst)
 
         val chatHistory = historyMessages
-            .takeLast(14)
+            .takeLast(12)
             .filter { it.role == "user" || it.role == "model" }
             .map { msg ->
                 content(msg.role) {
@@ -214,17 +300,24 @@ class AiCoreEngine {
             }
         }
 
-        val fullText = runWithFallback(primaryModel, fallbackModel) { model ->
-            val accumulated = StringBuilder()
-            val chat = model.startChat(history = chatHistory)
-            chat.sendMessageStream(currentPromptContent).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    accumulated.append(delta)
-                    onDelta(accumulated.toString())
+        val fullText = try {
+            runWithFallback(primaryName, primaryModel, fallbackModel) { model ->
+                val accumulated = StringBuilder()
+                val chat = model.startChat(history = chatHistory)
+                chat.sendMessageStream(currentPromptContent).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        accumulated.append(delta)
+                        onDelta(accumulated.toString())
+                    }
                 }
+                accumulated.toString()
             }
-            accumulated.toString()
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains("FirebaseApp is not initialized", ignoreCase = true) == true) {
+                throw IllegalStateException(FIREBASE_NOT_INITIALIZED_MESSAGE, e)
+            }
+            throw e
         }
 
         return fullText to route
@@ -236,14 +329,15 @@ class AiCoreEngine {
         systemRole: String,
     ): String {
         val sys = content("system") { text(systemRole) }
+        val primaryName = resolvePrimaryModelName(prefs, isComplex = true)
         val primaryModel = createModel(
-            modelName = prefs.aiModel.ifBlank { "gemini-4-hydrogen" },
-            level = thinkingLevelFor(prefs.aiModel.ifBlank { "gemini-4-hydrogen" }),
+            modelName = primaryName,
+            level = thinkingLevelFor(primaryName),
             prefs = prefs,
             systemInstruction = sys,
         )
         val fallbackModel = createModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, prefs, sys)
-        return runWithFallback(primaryModel, fallbackModel) { model ->
+        return runWithFallback(primaryName, primaryModel, fallbackModel) { model ->
             val buffer = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 val delta = chunk.text
@@ -254,16 +348,23 @@ class AiCoreEngine {
     }
 
     suspend fun checkConnection(): Boolean {
-        val model = Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = generationConfig {
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
-                maxOutputTokens = 32
-            },
-        )
-        return withTimeout(12_000L) {
-            val resp = model.generateContent("Reply with OK")
-            !resp.text.isNullOrBlank()
+        return try {
+            val model = Firebase.ai.generativeModel(
+                modelName = "gemini-3.5-flash-lite",
+                generationConfig = generationConfig {
+                    thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
+                    maxOutputTokens = 32
+                },
+            )
+            withTimeout(12_000L) {
+                val resp = model.generateContent("Reply with OK")
+                !resp.text.isNullOrBlank()
+            }
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains("FirebaseApp is not initialized", ignoreCase = true) == true) {
+                throw IllegalStateException(FIREBASE_NOT_INITIALIZED_MESSAGE, e)
+            }
+            throw e
         }
     }
 }

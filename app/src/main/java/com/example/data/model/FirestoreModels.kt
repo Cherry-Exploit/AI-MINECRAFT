@@ -73,7 +73,7 @@ data class GeneratedFileMeta(
 data class UserPreferences(
     @DocumentId val id: String = "settings",
     val userId: String = "",
-    val aiModel: String = "gemini-4-hydrogen",
+    val aiModel: String = "auto",
     val temperature: Double = 0.7,
     val maxTokens: Long = 8192L,
     val language: String = "auto",

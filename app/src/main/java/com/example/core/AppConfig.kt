@@ -16,8 +16,9 @@ object AppConfig {
     const val PREF_DOC_ID = "settings"
 
     val SUPPORTED_MODELS = listOf(
-        "gemini-4-hydrogen",
+        "auto",
         "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
         "gemini-3.8-flash",
     )
 

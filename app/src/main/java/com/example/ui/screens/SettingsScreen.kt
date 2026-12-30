@@ -126,7 +126,8 @@ fun SettingsScreen(
                     Text("Model Gemini", style = MaterialTheme.typography.labelMedium, color = EmeraldBright)
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AppConfig.SUPPORTED_MODELS.forEach { m ->
-                            FilterChip(selected = selectedModel == m, onClick = { selectedModel = m }, label = { Text(m) })
+                            val chipLabel = if (m == "auto") "Auto (Cepat & Pintar)" else m
+                            FilterChip(selected = selectedModel == m, onClick = { selectedModel = m }, label = { Text(chipLabel) })
                         }
                     }
 

@@ -92,7 +92,7 @@ data class LocalGeneratedFileEntity(
 @Entity(tableName = "user_preferences")
 data class LocalPreferencesEntity(
     @PrimaryKey val id: String = "settings",
-    val aiModel: String = "gemini-4-hydrogen",
+    val aiModel: String = "auto",
     val temperature: Double = 0.7,
     val maxTokens: Long = 8192L,
     val language: String = "auto",
