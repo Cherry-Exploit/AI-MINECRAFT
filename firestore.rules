@@ -1,0 +1,174 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStringList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.edition in ['UNIVERSAL', 'JAVA', 'BEDROCK'] &&
+             (!('capabilityTag' in data) || (data.capabilityTag is string && data.capabilityTag.size() <= 120)) &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.userId is string && data.userId == userId &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.role in ['user', 'model', 'system'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 120000 &&
+             (!('capabilityUsed' in data) || (data.capabilityUsed is string && data.capabilityUsed.size() <= 160)) &&
+             (!('attachmentNames' in data) || isValidStringList(data.attachmentNames, 20)) &&
+             (!('generatedFileNames' in data) || isValidStringList(data.generatedFileNames, 20)) &&
+             data.status in ['complete', 'error'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+             data.edition in ['UNIVERSAL', 'JAVA', 'BEDROCK'] &&
+             data.loader in ['FABRIC', 'FORGE', 'NEOFORGE', 'DATAPACK', 'PLUGIN', 'BEDROCK_ADDON', 'RESOURCE_PACK', 'BEHAVIOR_PACK', 'UNIVERSAL'] &&
+             data.mcVersion is string && data.mcVersion.size() >= 1 && data.mcVersion.size() <= 40 &&
+             (!('targetVersion' in data) || (data.targetVersion is string && data.targetVersion.size() <= 40)) &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 50000 &&
+             data.validationStatus in ['PASSED', 'WARNING', 'FAILED', 'NOT_TESTED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGeneratedFile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128)) &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 524288000 &&
+             data.localPath is string && data.localPath.size() >= 1 && data.localPath.size() <= 512 &&
+             data.checksumSha256 is string && data.checksumSha256.size() <= 128 &&
+             data.validationStatus in ['PASSED', 'WARNING', 'FAILED', 'NOT_TESTED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.aiModel is string && data.aiModel.size() >= 1 && data.aiModel.size() <= 80 &&
+             data.temperature is number && data.temperature >= 0.0 && data.temperature <= 2.0 &&
+             data.maxTokens is int && data.maxTokens >= 256 && data.maxTokens <= 32768 &&
+             data.language in ['auto', 'id', 'en'] &&
+             data.defaultEdition in ['UNIVERSAL', 'JAVA', 'BEDROCK'] &&
+             data.defaultLoader is string && data.defaultLoader.size() >= 1 && data.defaultLoader.size() <= 40 &&
+             data.retentionDays is int && data.retentionDays >= 1 && data.retentionDays <= 365 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(conversationId);
+      allow create: if isOwner(userId) && isValidId(conversationId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'edition', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'edition', 'capabilityTag', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt']) &&
+                       isValidConversation(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(conversationId) &&
+                       isValidConversation(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'edition', 'capabilityTag', 'messageCount', 'lastMessagePreview', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        allow create: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'conversationId', 'role', 'content', 'status', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'conversationId', 'role', 'content', 'capabilityUsed', 'attachmentNames', 'generatedFileNames', 'status', 'createdAt']) &&
+                         isValidMessage(incoming(), userId, conversationId);
+        allow update: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId) &&
+                         isValidMessage(incoming(), userId, conversationId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().conversationId == existing().conversationId &&
+                         incoming().role == existing().role &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['content', 'capabilityUsed', 'generatedFileNames', 'status']);
+        allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+      }
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow create: if isOwner(userId) && isValidId(projectId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'edition', 'loader', 'mcVersion', 'description', 'fileCount', 'validationStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'edition', 'loader', 'mcVersion', 'targetVersion', 'description', 'fileCount', 'validationStatus', 'createdAt', 'updatedAt']) &&
+                       isValidProject(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(projectId) &&
+                       isValidProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'edition', 'loader', 'mcVersion', 'targetVersion', 'description', 'fileCount', 'validationStatus', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/generated_files/{fileId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(fileId);
+      allow create: if isOwner(userId) && isValidId(fileId) &&
+                       incoming().keys().hasAll(['userId', 'fileName', 'mimeType', 'category', 'sizeBytes', 'localPath', 'checksumSha256', 'validationStatus', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'projectId', 'fileName', 'mimeType', 'category', 'sizeBytes', 'localPath', 'checksumSha256', 'validationStatus', 'createdAt']) &&
+                       isValidGeneratedFile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(fileId) &&
+                       isValidGeneratedFile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['projectId', 'validationStatus', 'checksumSha256', 'sizeBytes']);
+      allow delete: if isOwner(userId) && isValidId(fileId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow create: if isOwner(userId) && isValidId(prefId) &&
+                       incoming().keys().hasAll(['userId', 'aiModel', 'temperature', 'maxTokens', 'language', 'defaultEdition', 'defaultLoader', 'retentionDays', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'aiModel', 'temperature', 'maxTokens', 'language', 'defaultEdition', 'defaultLoader', 'retentionDays', 'updatedAt']) &&
+                       isValidUserSettings(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(prefId) &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['aiModel', 'temperature', 'maxTokens', 'language', 'defaultEdition', 'defaultLoader', 'retentionDays', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A Minecraft AI Ultimate chat conversation owned by a single user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of owner" },
+        "title": { "type": "string", "description": "Conversation title (1-160 chars)" },
+        "edition": { "type": "string", "enum": ["UNIVERSAL", "JAVA", "BEDROCK"] },
+        "capabilityTag": { "type": "string", "description": "Optional active capability tag" },
+        "messageCount": { "type": "integer", "description": "Total messages in conversation" },
+        "lastMessagePreview": { "type": "string", "description": "Short preview of latest message" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "title", "edition", "messageCount", "lastMessagePreview", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single message within a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of owner" },
+        "conversationId": { "type": "string", "description": "Parent conversation document ID" },
+        "role": { "type": "string", "enum": ["user", "model", "system"] },
+        "content": { "type": "string", "description": "Markdown text content" },
+        "capabilityUsed": { "type": "string", "description": "Name of capability routed" },
+        "attachmentNames": { "type": "array", "description": "Bounded list of attached filenames (<= 20)" },
+        "generatedFileNames": { "type": "array", "description": "Bounded list of generated filenames (<= 20)" },
+        "status": { "type": "string", "enum": ["complete", "error"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "conversationId", "role", "content", "status", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A saved Minecraft mod, addon, datapack, or universal file workspace project.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "edition": { "type": "string", "enum": ["UNIVERSAL", "JAVA", "BEDROCK"] },
+        "loader": { "type": "string", "enum": ["FABRIC", "FORGE", "NEOFORGE", "DATAPACK", "PLUGIN", "BEDROCK_ADDON", "RESOURCE_PACK", "BEHAVIOR_PACK", "UNIVERSAL"] },
+        "mcVersion": { "type": "string" },
+        "targetVersion": { "type": "string" },
+        "description": { "type": "string" },
+        "fileCount": { "type": "integer" },
+        "validationStatus": { "type": "string", "enum": ["PASSED", "WARNING", "FAILED", "NOT_TESTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "edition", "loader", "mcVersion", "description", "fileCount", "validationStatus", "createdAt", "updatedAt"]
+    },
+    "GeneratedFile": {
+      "title": "GeneratedFile",
+      "description": "Metadata for a file generated, converted, or extracted by Minecraft AI Ultimate.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "category": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "localPath": { "type": "string" },
+        "checksumSha256": { "type": "string" },
+        "validationStatus": { "type": "string", "enum": ["PASSED", "WARNING", "FAILED", "NOT_TESTED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileName", "mimeType", "category", "sizeBytes", "localPath", "checksumSha256", "validationStatus", "createdAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user AI engine and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "aiModel": { "type": "string" },
+        "temperature": { "type": "number" },
+        "maxTokens": { "type": "integer" },
+        "language": { "type": "string", "enum": ["auto", "id", "en"] },
+        "defaultEdition": { "type": "string", "enum": ["UNIVERSAL", "JAVA", "BEDROCK"] },
+        "defaultLoader": { "type": "string" },
+        "retentionDays": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "aiModel", "temperature", "maxTokens", "language", "defaultEdition", "defaultLoader", "retentionDays", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-scoped chat conversations"
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages inside a user-scoped conversation"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-scoped Minecraft and universal file workspace projects"
+    },
+    "/users/{userId}/generated_files/{fileId}": {
+      "schema": { "$ref": "#/entities/GeneratedFile" },
+      "description": "Metadata for user-scoped generated or converted files"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User-scoped AI engine and retention settings"
+    }
+  }
+}

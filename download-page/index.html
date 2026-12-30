@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minecraft AI Ultimate — Unduh APK</title>
+  <style>
+    :root {
+      --bg-obsidian: #050a07;
+      --bg-forest: #0a1610;
+      --bg-card: #0e1f16;
+      --border: rgba(16, 185, 129, 0.28);
+      --border-strong: rgba(132, 204, 22, 0.55);
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --lime: #84cc16;
+      --lime-bright: #a3e635;
+      --text: #ecfdf5;
+      --text-muted: #94b8a6;
+      --warn: #f59e0b;
+      --error: #f87171;
+      --radius: 18px;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(16, 185, 129, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(132, 204, 22, 0.12), transparent 40%),
+        linear-gradient(rgba(16, 185, 129, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(16, 185, 129, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: rgba(10, 22, 16, 0.85);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #063222, #041911);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--emerald-bright);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--lime-bright);
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lime-bright);
+      box-shadow: 0 0 8px var(--lime-bright);
+    }
+
+    /* Hero Card */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(160deg, rgba(14, 31, 22, 0.96), rgba(7, 17, 12, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px 28px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 24px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(132, 204, 22, 0.45), transparent 45%, rgba(16, 185, 129, 0.45));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .hero-emblem {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 20px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #092c1e, #04130d);
+      border: 2px solid var(--emerald);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 36px rgba(16, 185, 129, 0.35);
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #ecfdf5, #6ee7b7, #bef264);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-desc {
+      max-width: 610px;
+      margin: 0 auto 26px;
+      color: var(--text-muted);
+      font-size: 16px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .meta-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(5, 10, 7, 0.72);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      font-size: 12.5px;
+      color: #d1fae5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Buttons */
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 14px 28px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--emerald) 0%, var(--lime) 100%);
+      color: #03150e;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.36);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(132, 204, 22, 0.38);
+    }
+
+    .btn-secondary {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--emerald-bright);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald-bright);
+    }
+
+    .status-box {
+      max-width: 640px;
+      margin: 14px auto 0;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: rgba(5, 10, 7, 0.72);
+      color: var(--text-muted);
+      text-align: left;
+      display: none;
+    }
+
+    .status-box.show { display: block; }
+    .status-box.ok { border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+    .status-box.warn { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .status-box.err { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
+
+    /* Dropzone & Config */
+    .panel {
+      margin-top: 22px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .panel-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--lime-bright);
+      margin-bottom: 6px;
+    }
+
+    .panel-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(16, 185, 129, 0.45);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(5, 10, 7, 0.45);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--lime-bright);
+      background: rgba(132, 204, 22, 0.08);
+    }
+
+    .dropzone p {
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .dropzone small {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .url-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .url-input {
+      flex: 1 1 260px;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-obsidian);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .url-input:focus {
+      border-color: var(--lime);
+    }
+
+    /* Features Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .feature {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .feature-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--emerald-bright);
+      margin-bottom: 6px;
+    }
+
+    .feature h3 {
+      font-size: 15.5px;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .feature p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(5, 10, 7, 0.55);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--emerald);
+      color: #03150e;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+
+    .step h4 {
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .step p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 540px) {
+      .hero { padding: 28px 18px; }
+      .btn { width: 100%; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="#">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="4" width="16" height="16" rx="2" fill="#10b981"/>
+            <rect x="7" y="7" width="4" height="4" fill="#041911"/>
+            <rect x="13" y="7" width="4" height="4" fill="#041911"/>
+            <rect x="10" y="11" width="4" height="3" fill="#041911"/>
+            <rect x="8" y="14" width="8" height="3" fill="#041911"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">MINECRAFT AI ULTIMATE</div>
+          <div class="brand-sub">Official APK Download Center</div>
+        </div>
+      </a>
+      <span class="badge"><span class="badge-dot"></span>Tanpa Login Gmail</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-emblem" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <polygon points="24,4 42,14 42,34 24,44 6,34 6,14" fill="#064e3b" stroke="#84cc16" stroke-width="2.5"/>
+            <polygon points="24,4 42,14 24,24 6,14" fill="#10b981" fill-opacity="0.85"/>
+            <polygon points="24,24 42,14 42,34 24,44" fill="#059669" fill-opacity="0.85"/>
+            <path d="M24 14L27.5 21L35 22L29.5 27.5L31 35L24 31.2L17 35L18.5 27.5L13 22L20.5 21L24 14Z" fill="#bef264"/>
+          </svg>
+        </div>
+
+        <h1>Minecraft AI Ultimate</h1>
+        <p class="hero-desc">
+          Platform AI serbaguna untuk Minecraft Java &amp; Bedrock dengan 1.000+ kemampuan nyata,
+          mod/addon creator, konverter versi, auto repair, dan penyimpanan lokal tanpa perlu akun Gmail.
+        </p>
+
+        <div class="meta-strip">
+          <span class="meta-chip" id="apkNameChip">File: minecraft-ai-ultimate.apk</span>
+          <span class="meta-chip" id="apkSizeChip">Ukuran: ~32 MB</span>
+          <span class="meta-chip">Platform: Android 7.0+ (API 24+)</span>
+        </div>
+
+        <div class="cta-group">
+          <button type="button" class="btn btn-primary" id="downloadBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="downloadBtnText">Unduh APK Sekarang</span>
+          </button>
+
+          <a href="#setup-apk" class="btn btn-secondary">
+            Pasang File APK / Link
+          </a>
+        </div>
+
+        <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Konfigurasi / Drop APK -->
+      <section class="panel" id="setup-apk">
+        <div class="panel-title">Hubungkan File APK Asli</div>
+        <p class="panel-sub">
+          Karena ukuran APK sekitar 32 MB tidak bisa ditanam langsung ke dalam teks HTML, taruh file
+          <strong>minecraft-ai-ultimate.apk</strong> satu folder dengan file HTML ini, atau masukkan file/link APK di bawah ini.
+        </p>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Pilih atau tarik file APK ke sini">
+          <p>Tarik &amp; lepas file .apk di sini, atau klik untuk memilih</p>
+          <small id="selectedFileLabel">Belum ada file lokal dipilih (default: ./minecraft-ai-ultimate.apk)</small>
+          <input type="file" id="apkFileInput" accept=".apk,application/vnd.android.package-archive" hidden />
+        </div>
+
+        <div class="url-row">
+          <input
+            type="url"
+            id="apkUrlInput"
+            class="url-input"
+            placeholder="Atau tempel link unduhan langsung APK (mis. https://.../app-debug.apk)"
+            aria-label="Link unduhan langsung APK"
+          />
+          <button type="button" class="btn btn-secondary" id="applyUrlBtn">Gunakan Link</button>
+        </div>
+      </section>
+
+      <!-- Fitur -->
+      <section class="grid" aria-label="Fitur Utama">
+        <article class="feature">
+          <div class="feature-kicker">AI Core</div>
+          <h3>1.000+ Kemampuan Nyata</h3>
+          <p>Survival, Crafting, Building, Redstone, Command, Mod/Addon, World, Boss, hingga Troubleshooting dalam 1 chat utama.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-kicker">Mod &amp; Addon</div>
+          <h3>Java &amp; Bedrock Studio</h3>
+          <p>Buat, konversi dua arah, migrasi versi (1.21 ↔ 1.20.1 &amp; Bedrock 1.26.71 ↔ 1.26.0), repair, dan gabung pack otomatis.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-kicker">File Engine</div>
+          <h3>Batas Aman 500 MB / File</h3>
+          <p>Ekstrak, konversi, buat kode, dan analisis gambar langsung dari perangkat dengan validasi keamanan file ketat.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-kicker">Privasi</div>
+          <h3>Langsung Pakai Tanpa Login</h3>
+          <p>Riwayat chat, proyek, file, dan pengaturan tersimpan langsung di database lokal perangkat tanpa akun Gmail.</p>
+        </article>
+      </section>
+
+      <!-- Panduan Instalasi -->
+      <section class="panel">
+        <div class="panel-title">Cara Pasang APK di Android</div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div>
+              <h4>Export &amp; Unduh APK</h4>
+              <p>Ambil file APK dari menu Settings di AI Studio (Generate APK), lalu letakkan bersama halaman ini.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div>
+              <h4>Izinkan Sumber Tidak Dikenal</h4>
+              <p>Saat membuka file .apk di Android, aktifkan izin instalasi dari browser atau file manager kamu.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div>
+              <h4>Instal &amp; Buka Aplikasi</h4>
+              <p>Ketuk Instal. Aplikasi langsung siap dipakai pada halaman utama AI Chat tanpa login Gmail.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Minecraft AI Ultimate • Single-file HTML + CSS + JavaScript
+    </footer>
+  </div>
+
+  <script>
+    // Ganti URL ini dengan link hosting APK kamu jika sudah diunggah (mis. GitHub Releases / server sendiri)
+    const DEFAULT_APK_URL = "./minecraft-ai-ultimate.apk";
+    const DEFAULT_APK_NAME = "minecraft-ai-ultimate.apk";
+
+    let activeUrl = DEFAULT_APK_URL;
+    let activeFileName = DEFAULT_APK_NAME;
+    let localObjectUrl = null;
+
+    const downloadBtn = document.getElementById("downloadBtn");
+    const downloadBtnText = document.getElementById("downloadBtnText");
+    const statusBox = document.getElementById("statusBox");
+    const dropzone = document.getElementById("dropzone");
+    const apkFileInput = document.getElementById("apkFileInput");
+    const selectedFileLabel = document.getElementById("selectedFileLabel");
+    const apkUrlInput = document.getElementById("apkUrlInput");
+    const applyUrlBtn = document.getElementById("applyUrlBtn");
+    const apkNameChip = document.getElementById("apkNameChip");
+    const apkSizeChip = document.getElementById("apkSizeChip");
+
+    function showStatus(message, type = "ok") {
+      statusBox.textContent = message;
+      statusBox.className = "status-box show " + type;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + " " + units[i];
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function bindLocalApk(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".apk")) {
+        showStatus("File harus berekstensi .apk (contoh: app-debug.apk).", "err");
+        return;
+      }
+      if (localObjectUrl) {
+        URL.revokeObjectURL(localObjectUrl);
+      }
+      localObjectUrl = URL.createObjectURL(file);
+      activeUrl = localObjectUrl;
+      activeFileName = file.name;
+
+      selectedFileLabel.textContent = `Terpasang: ${file.name} (${formatBytes(file.size)})`;
+      apkNameChip.textContent = `File: ${file.name}`;
+      apkSizeChip.textContent = `Ukuran: ${formatBytes(file.size)}`;
+      downloadBtnText.textContent = `Unduh ${file.name}`;
+      showStatus(`Siap diunduh! File ${file.name} (${formatBytes(file.size)}) sudah terhubung ke tombol Unduh.`, "ok");
+    }
+
+    dropzone.addEventListener("click", () => apkFileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        apkFileInput.click();
+      }
+    });
+
+    apkFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      bindLocalApk(file);
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      bindLocalApk(file);
+    });
+
+    applyUrlBtn.addEventListener("click", () => {
+      const raw = apkUrlInput.value.trim();
+      if (!raw) {
+        showStatus("Masukkan link APK yang valid terlebih dahulu.", "warn");
+        return;
+      }
+      let parsed;
+      try {
+        parsed = new URL(raw);
+      } catch {
+        showStatus("Format URL tidak valid. Pastikan dimulai dengan https:// atau http://", "err");
+        return;
+      }
+      if (!["https:", "http:"].includes(parsed.protocol)) {
+        showStatus("Hanya protokol http:// atau https:// yang diizinkan.", "err");
+        return;
+      }
+      if (localObjectUrl) {
+        URL.revokeObjectURL(localObjectUrl);
+        localObjectUrl = null;
+      }
+      activeUrl = parsed.href;
+      const lastSegment = parsed.pathname.split("/").pop();
+      activeFileName = lastSegment && lastSegment.toLowerCase().endsWith(".apk")
+        ? lastSegment
+        : DEFAULT_APK_NAME;
+      apkNameChip.textContent = `File: ${activeFileName}`;
+      apkSizeChip.textContent = "Sumber: Link eksternal";
+      selectedFileLabel.textContent = `Menggunakan link: ${activeUrl}`;
+      downloadBtnText.textContent = "Unduh APK Sekarang";
+      showStatus("Link APK aktif. Tekan tombol 'Unduh APK Sekarang' untuk mulai mengunduh.", "ok");
+    });
+
+    downloadBtn.addEventListener("click", async () => {
+      // Jika file lokal sudah dipilih/di-drop, langsung unduh
+      if (localObjectUrl) {
+        triggerDownload(activeUrl, activeFileName);
+        showStatus(`Unduhan ${activeFileName} dimulai.`, "ok");
+        return;
+      }
+
+      // Cek apakah link eksternal
+      if (activeUrl !== DEFAULT_APK_URL) {
+        triggerDownload(activeUrl, activeFileName);
+        showStatus(`Mengarahkan unduhan ke ${activeUrl}...`, "ok");
+        return;
+      }
+
+      // Cek keberadaan ./minecraft-ai-ultimate.apk saat dijalankan lewat web server
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        try {
+          const res = await fetch(activeUrl, { method: "HEAD" });
+          if (res.ok) {
+            triggerDownload(activeUrl, activeFileName);
+            showStatus(`Unduhan ${activeFileName} dimulai.`, "ok");
+            return;
+          }
+          showStatus(
+            `File ${DEFAULT_APK_NAME} belum ditemukan di folder yang sama dengan halaman ini. Unduh APK dari menu Settings AI Studio, lalu taruh satu folder atau pilih lewat kotak di bawah.`,
+            "warn"
+          );
+          return;
+        } catch {
+          showStatus(
+            `Tidak dapat memeriksa ${DEFAULT_APK_NAME}. Pastikan file berada di folder yang sama atau tempel link langsung di bawah.`,
+            "warn"
+          );
+          return;
+        }
+      }
+
+      // Saat dibuka langsung lewat file://
+      triggerDownload(activeUrl, activeFileName);
+      showStatus(
+        `Browser memicu unduhan ./${DEFAULT_APK_NAME}. Jika gagal, pastikan file APK ada di folder yang sama dengan HTML ini atau tarik file APK ke kotak "Hubungkan File APK Asli" di bawah.`,
+        "warn"
+      );
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Minecraft AI Ultimate",
+  "description": "All-in-one AI platform for Minecraft Java and Bedrock modding, conversion, version migration, universal file creation and extraction, and image analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
